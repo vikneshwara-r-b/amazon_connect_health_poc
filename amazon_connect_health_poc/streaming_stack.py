@@ -139,11 +139,17 @@ class StreamingStack(Stack):
             "Allow inbound from ALB only",
         )
 
+        # Public subnets, at most one per AZ: an ALB rejects two subnets in the same
+        # AZ, and VPCs that aren't the account default (e.g. shared/training VPCs)
+        # can have several public subnets per AZ. No-op for a default VPC.
+        public_subnets = ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC, one_per_az=True)
+
         alb = elbv2.ApplicationLoadBalancer(
             self,
             "Alb",
             vpc=vpc,
             internet_facing=True,
+            vpc_subnets=public_subnets,
             security_group=alb_security_group,
             load_balancer_name=f"connect-health-streaming-{environment}",
         )
@@ -186,6 +192,7 @@ class StreamingStack(Stack):
             max_healthy_percent=200,
             circuit_breaker=ecs.DeploymentCircuitBreaker(rollback=True),
             assign_public_ip=True,
+            task_subnets=public_subnets,
             load_balancer=alb,
             open_listener=False,
             security_groups=[ecs_security_group],
