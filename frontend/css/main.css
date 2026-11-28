@@ -8056,3 +8056,163 @@
             padding: 4px 0;
         }
         .avs-add-btn:hover { text-decoration: underline; }
+
+        /* ==========================================================================
+           "View FHIR record in AWS HealthLake" button + modal (js/fhir-explorer.js)
+           ========================================================================== */
+        .fhir-record-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #374151;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+        }
+        .fhir-record-btn svg { width: 14px; height: 14px; color: #7c3aed; flex-shrink: 0; }
+        .fhir-record-btn:hover { border-color: #8b5cf6; color: #5b21b6; background: #faf5ff; }
+        .fhir-record-btn:focus-visible { outline: 2px solid #8b5cf6; outline-offset: 2px; }
+
+        body.fhir-modal-open { overflow: hidden; }
+        /* .fhir-meta sets display:grid, which would otherwise override the [hidden] attribute */
+        .fhir-modal [hidden] { display: none !important; }
+
+        .fhir-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 20000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(17, 24, 39, 0.55);
+        }
+        .fhir-modal-backdrop.open { display: flex; }
+
+        .fhir-modal {
+            display: flex;
+            flex-direction: column;
+            width: min(1000px, 100%);
+            max-height: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+            color: #111827;
+            overflow: hidden;
+        }
+
+        .fhir-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .fhir-modal-title { margin: 0; font-size: 20px; font-weight: 600; }
+        .fhir-modal-close {
+            border: none;
+            background: transparent;
+            font-size: 28px;
+            line-height: 1;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 0 4px;
+            border-radius: 6px;
+        }
+        .fhir-modal-close:hover { color: #111827; background: #f3f4f6; }
+
+        .fhir-modal-body {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: 18px 24px 24px;
+            overflow-y: auto;
+        }
+        .fhir-modal-intro { margin: 0 0 12px; font-size: 14px; color: #4b5563; line-height: 1.5; }
+
+        .fhir-patient-context {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 12px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .fhir-patient-id { color: #6b7280; font-size: 13px; }
+        .fhir-patient-id code { word-break: break-all; }
+
+        .fhir-field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: #374151; }
+        .fhir-controls { display: flex; gap: 10px; margin-bottom: 18px; }
+        .fhir-select {
+            width: min(320px, 100%);
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: #ffffff;
+            font-size: 14px;
+            color: #111827;
+        }
+        .fhir-select:focus { outline: 2px solid #8b5cf6; outline-offset: 1px; }
+        .fhir-send-btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            background: #7c3aed;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .fhir-send-btn:hover:not(:disabled) { background: #6d28d9; }
+        .fhir-send-btn:disabled { opacity: 0.6; cursor: wait; }
+
+        .fhir-error {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            background: #fef2f2;
+            color: #991b1b;
+            font-size: 14px;
+        }
+
+        .fhir-meta {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            gap: 10px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .fhir-meta-label { font-weight: 600; color: #374151; }
+        .fhir-meta-value { min-width: 0; color: #111827; overflow-wrap: anywhere; }
+        .fhir-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: #be185d; }
+        .fhir-status-error { color: #b91c1c; font-weight: 600; }
+
+        .fhir-json {
+            margin: 0;
+            min-height: 120px;
+            max-height: 50vh;
+            overflow: auto;
+            padding: 14px 16px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #f9fafb;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            white-space: pre;
+            color: #111827;
+        }
+        .fhir-meta.loading, .fhir-json.loading { opacity: 0.45; transition: opacity 0.15s ease; }
+
+        @media (max-width: 1100px) {
+            .fhir-record-btn { font-size: 0; gap: 0; padding: 7px 9px; }
+            .fhir-record-btn svg { width: 16px; height: 16px; }
+        }

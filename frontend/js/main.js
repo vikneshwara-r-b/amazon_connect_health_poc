@@ -80,6 +80,24 @@ let currentStreamingSessionId = null;
 
 // Store the S3 outputs from the streaming session
 let streamingSessionOutputs = null;
+// Which session streamingSessionOutputs belongs to. Without this, a second
+// consultation in the same page load rendered the first session's SOAP note /
+// codes / AVS, because showSoapNotes() only fetched when the cache was empty.
+let streamingSessionOutputsSessionId = null;
+
+/**
+ * Drop cached session outputs if they belong to a different session than the
+ * current one, then tag the cache with the current session id.
+ */
+function syncOutputsCacheToSession() {
+    if (streamingSessionOutputsSessionId !== currentStreamingSessionId) {
+        if (streamingSessionOutputs) {
+            console.log('[Outputs] Discarding cached outputs from session:', streamingSessionOutputsSessionId);
+        }
+        streamingSessionOutputs = null;
+        streamingSessionOutputsSessionId = currentStreamingSessionId;
+    }
+}
 
 // Default state for snap back
 
@@ -5431,6 +5449,7 @@ async function startRealProcessingWithS3Polling() {
                     processingS3Data = result.outputs;
                     // Also populate streamingSessionOutputs directly for downstream use
                     streamingSessionOutputs = result.outputs;
+                    streamingSessionOutputsSessionId = sessionId;
                     console.log('[Processing] DEMO — cached data loaded:', Object.keys(result.outputs));
                 }
             } catch (e) {
@@ -5823,7 +5842,8 @@ function startProcessingWorkflow() {
 async function showSoapNotes() {
 
     // Inject SOAP notes into the right panel of the patient portal (not overlay)
-    
+    syncOutputsCacheToSession();
+
     // Get the data first
     if (processingS3Data && (processingS3Data.clinicalDoc || processingS3Data.medicalCodes)) {
         console.log('[SOAP] Using pre-fetched S3 data from processing phase');
@@ -7290,6 +7310,12 @@ async function pollForMedicalCodes(sessionId, attempt = 0) {
     const DELAY = 3000;
     const backendUrl = window.BACKEND_URL || 'http://localhost:5000';
 
+    // A newer consultation has started -- don't let this poll write into its state.
+    if (sessionId !== currentStreamingSessionId) {
+        console.log('[PollCodes] Session superseded, stopping poll for:', sessionId);
+        return;
+    }
+
     try {
         const resp = await fetch(`${backendUrl}/api/streaming/session/${sessionId}/medical-codes`);
         const data = await resp.json();
@@ -7333,6 +7359,12 @@ async function pollForSoapNote(sessionId, attempt = 0) {
     const MAX_ATTEMPTS = 30; // 30 x 3s = 90 seconds
     const DELAY = 3000;
     const backendUrl = window.BACKEND_URL || 'http://localhost:5000';
+
+    // A newer consultation has started -- don't let this poll write into its state.
+    if (sessionId !== currentStreamingSessionId) {
+        console.log('[PollSoap] Session superseded, stopping poll for:', sessionId);
+        return;
+    }
 
     try {
         const resp = await fetch(`${backendUrl}/api/streaming/session/${sessionId}/outputs`);
@@ -7512,6 +7544,7 @@ function injectSoapIntoRightPanel() {
     const clinicalTab = document.getElementById('tabClinicalNotes');
     if (clinicalTab) clinicalTab.classList.add('active');
 
+    syncOutputsCacheToSession();
     const doc = streamingSessionOutputs ? streamingSessionOutputs.clinicalDoc : null;
     const codes = streamingSessionOutputs ? streamingSessionOutputs.medicalCodes : null;
     console.log('[SOAP-INLINE] doc:', doc ? 'present' : 'null', 'codes:', codes ? 'present' : 'null');
@@ -9581,9 +9614,16 @@ let partialTranscript = '';
  */
 async function startStreaming() {
     console.log('[Streaming] Starting streaming transcription...');
-    
-    // Reset the S3 codes flag for new session
+
+    // Reset all per-session state so a second consultation in the same page
+    // load never shows the previous session's SOAP note / codes / AVS.
     window.medicalCodesLoadedFromS3 = false;
+    currentStreamingSessionId = null;
+    streamingSessionOutputs = null;
+    streamingSessionOutputsSessionId = null;
+    processingS3Data = null;
+    liveTranscripts = [];
+    partialTranscript = '';
     
     // Demo mode: skip real WebSocket, generate a fake session ID
     if (window.DEMO_MODE) {

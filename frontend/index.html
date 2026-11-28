@@ -251,6 +251,14 @@
                     <div class="sync-dot"></div>
                     <span id="headerSyncTime">3:25 PM</span>
                 </div>
+                <button class="fhir-record-btn" type="button" onclick="openFhirRecordModal()" title="Query this patient's FHIR record live from AWS HealthLake">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                        <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>
+                        <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+                    </svg>
+                    View FHIR record in AWS HealthLake
+                </button>
                 <button class="start-consultation-btn" onclick="startConsultation()" title="Start AI Consultation">
                     <svg class="consultation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -1249,6 +1257,7 @@
 
 <script src="js/main.js"></script>
 <script src="js/patient-data.js"></script>
+<script src="js/fhir-explorer.js"></script>
 
 <!-- Patient Insights Integration -->
 <script> // nosemgrep: insecure-document-method
