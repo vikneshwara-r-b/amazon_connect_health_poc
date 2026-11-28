@@ -42,6 +42,10 @@ const ConnectHealthStreaming = (function() {
             return sessionId;
         }
         
+        // A previous session stopped while paused must not leave this one muted
+        // (it would stream only silence -> empty transcript / SOAP note).
+        isPaused = false;
+
         onTranscriptCallback = options.onTranscript || (() => {});
         onStatusChangeCallback = options.onStatusChange || (() => {});
         onErrorCallback = options.onError || console.error;
@@ -116,9 +120,12 @@ const ConnectHealthStreaming = (function() {
         
         if (ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'stop' }));
-            // Don't cleanup immediately - wait for 'stopped' response or timeout
+            // Don't cleanup immediately - wait for 'stopped' response or timeout.
+            // Only force-clean the session this stop() was for -- a new session
+            // started within the timeout window must not be torn down.
+            const stoppingSessionId = sessionId;
             setTimeout(() => {
-                if (isStreaming) {
+                if (isStreaming && sessionId === stoppingSessionId) {
                     console.log('[Streaming] Cleanup timeout - forcing cleanup');
                     cleanup();
                     updateStatus('stopped');
@@ -149,24 +156,29 @@ const ConnectHealthStreaming = (function() {
     function connectWebSocket() {
         return new Promise((resolve, reject) => {
             console.log('[Streaming] Connecting to:', WS_URL);
-            ws = new WebSocket(WS_URL);
-            
-            ws.onopen = () => {
+            const socket = new WebSocket(WS_URL);
+            ws = socket;
+
+            socket.onopen = () => {
                 console.log('[Streaming] WebSocket connected');
                 resolve();
             };
-            
-            ws.onmessage = (event) => {
+
+            socket.onmessage = (event) => {
+                // Ignore late messages (e.g. 'stopped') from a previous session's socket
+                if (socket !== ws) return;
                 handleMessage(JSON.parse(event.data));
             };
-            
-            ws.onerror = (error) => {
+
+            socket.onerror = (error) => {
                 console.error('[Streaming] WebSocket error:', error);
                 reject(new Error('WebSocket connection failed'));
             };
-            
-            ws.onclose = () => {
+
+            socket.onclose = () => {
                 console.log('[Streaming] WebSocket closed');
+                // A previous session's socket closing must not tear down the current one
+                if (socket !== ws) return;
                 if (isStreaming) {
                     cleanup();
                     updateStatus('disconnected');
@@ -260,6 +272,7 @@ const ConnectHealthStreaming = (function() {
     
     function cleanup() {
         isStreaming = false;
+        isPaused = false;
         
         if (processor) {
             processor.disconnect();
