@@ -183,7 +183,7 @@ The purge deletes resources one at a time (HealthLake has no bulk-delete), so it
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `window.APP_TIMEZONE` | `America/Lima` | IANA timezone the clinic operates in — drives the schedule screen's appointment-slot times, the "today" date header, and the header clock, so they reflect the clinic's local time rather than whatever timezone the viewer's own browser happens to be set to. Change this one line for a different clinic. |
+| `window.APP_TIMEZONE` | `Asia/Kolkata` (IST) | IANA timezone the clinic operates in — drives the schedule screen's appointment-slot times, the "today" date header, and the header clock, so they reflect the clinic's local time rather than whatever timezone the viewer's own browser happens to be set to. Change this one line for a different clinic. |
 | `window.CLINIC_PHONE` | `{ schedulingNumber: '(555) 123-4567', officeNumber: '(555) 123-4567' }` | An object, not a single value — `schedulingNumber` appears in the SMS follow-up template, `officeNumber` in the UI footer and SMS message. |
 | `window.COGNITO_CONFIG` | placeholder values | Templated automatically at deploy time (see the `AmazonConnectHealthFrontend` stack above) — don't hand-edit the deployed copy. |
 

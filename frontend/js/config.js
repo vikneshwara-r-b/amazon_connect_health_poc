@@ -96,7 +96,7 @@
     // set to, which is wrong for a clinic scheduling display (a patient viewing
     // from another timezone would see appointment times shifted to their own clock).
     // Change this to your clinic's actual timezone.
-    window.APP_TIMEZONE = 'America/Lima';
+    window.APP_TIMEZONE = 'Asia/Kolkata';  // IST (UTC+05:30)
 
     // Returns the current date/time as plain numeric parts (year, month 1-12, day,
     // hour 0-23, minute, second), evaluated in `timeZone` (defaults to APP_TIMEZONE)
