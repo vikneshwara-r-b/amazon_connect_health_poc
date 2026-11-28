@@ -77,6 +77,11 @@ def serve_static(path):
     """Serve static files from frontend."""
     return send_from_directory(app.static_folder, path)
 
+def _healthlake_url(path_and_query):
+    """Full HealthLake FHIR R4 URL for a path (+ query) under the datastore's /r4/ base."""
+    return f"https://healthlake.{AWS_REGION}.amazonaws.com/datastore/{HEALTHLAKE_DATASTORE_ID}/r4/{path_and_query}"
+
+
 def _healthlake_request(path_and_query, method='GET', body=None, timeout=15):
     """SigV4-signed request against the HealthLake FHIR REST API. Returns the raw requests.Response.
 
@@ -92,7 +97,7 @@ def _healthlake_request(path_and_query, method='GET', body=None, timeout=15):
         session = boto3.Session()
     credentials = session.get_credentials()
 
-    url = f"https://healthlake.{AWS_REGION}.amazonaws.com/datastore/{HEALTHLAKE_DATASTORE_ID}/r4/{path_and_query}"
+    url = _healthlake_url(path_and_query)
 
     from botocore.auth import SigV4Auth
     from botocore.awsrequest import AWSRequest
@@ -1023,6 +1028,72 @@ def get_patient_fhir_resources(patient_id):
         return jsonify({"success": True, "patientId": patient_id, "resources": results})
     except Exception as e:
         return _safe_error(e, "get_patient_fhir_resources")
+
+
+# Resource types the "View FHIR record in HealthLake" explorer can query, and the
+# FHIR search parameter that scopes each one to a single patient. Patient itself is
+# a direct read by id rather than a search.
+FHIR_EXPLORER_SEARCH = {
+    "Condition": "patient",
+    "MedicationRequest": "patient",
+    "MedicationStatement": "patient",
+    "Observation": "patient",
+    "Encounter": "patient",
+    "DocumentReference": "patient",
+}
+
+
+@app.route('/api/fhir/patient/<patient_id>/explore', methods=['GET'])
+def explore_patient_fhir(patient_id):
+    """Live, read-only HealthLake query for one patient, returned unmodified.
+
+    Backs the "View FHIR record in HealthLake" modal. `?type=Patient` reads the
+    Patient resource by id; any other allowlisted type runs a patient-scoped search
+    (`<Type>?patient=<id>`) and returns HealthLake's searchset Bundle as-is. HealthLake's
+    own status code is passed through in the payload (a 404 OperationOutcome is a valid
+    thing to show), so this route itself only fails on bad input or transport errors.
+    """
+    import re
+
+    if not re.match(r'^[a-zA-Z0-9\-]+$', patient_id):
+        return jsonify({"success": False, "error": "Invalid patient ID"}), 400
+
+    resource_type = request.args.get('type', 'Patient')
+    if resource_type != "Patient" and resource_type not in FHIR_EXPLORER_SEARCH:
+        return jsonify({"success": False, "error": "Invalid resource type"}), 400
+
+    # Demo mode never calls AWS, and this view's whole point is a real HealthLake response.
+    if is_demo_request():
+        return jsonify({"success": False, "demo": True,
+                        "error": "Live HealthLake queries are not available in demo mode."})
+
+    if resource_type == "Patient":
+        path = f"Patient/{patient_id}"
+    else:
+        # HealthLake caps _count at 100 (400 above that).
+        path = f"{resource_type}?{FHIR_EXPLORER_SEARCH[resource_type]}={patient_id}&_count=100&_total=accurate"
+
+    try:
+        started = time.perf_counter()
+        response = _healthlake_request(path)  # nosemgrep: ssrf-requests — URL host is fixed HealthLake endpoint, patient_id is regex-validated, resource_type/search param are allowlisted
+        duration_ms = round((time.perf_counter() - started) * 1000)
+
+        # Raw response text, not response.json(): jsonify() sorts object keys, which
+        # would reorder HealthLake's payload. The browser parses it, preserving order.
+        body = response.text
+
+        return jsonify({
+            "success": True,
+            "resourceType": resource_type,
+            "request": {"method": "GET", "url": _healthlake_url(path)},
+            "status": response.status_code,
+            "statusText": response.reason,
+            "durationMs": duration_ms,
+            "requestId": response.headers.get("x-amzn-RequestId"),
+            "body": body,
+        })
+    except Exception as e:
+        return _safe_error(e, "explore_patient_fhir")
 
 
 @app.route('/api/streaming/session/start', methods=['POST'])

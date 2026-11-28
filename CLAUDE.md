@@ -55,7 +55,7 @@ Both operate directly on HealthLake's FHIR REST API via manually SigV4-signed `r
 
 ### HealthLake data flow: mostly read, with three write-backs
 
-Reads (`backend/server.py`): patient list, `GET /api/fhir/<type>/<id>` (single resource), `GET /api/fhir/patient/<id>/summary?section={diagnoses|vitals|labs}` (powers the Diagnoses/Vital Signs/Recent Labs panels and the Lab results tab), `GET /api/fhir/patient/<id>/resources` (compact Observation/MedicationRequest/Condition/Encounter list used to resolve insights-job evidence), and the `fhirEndpoint` handed to AWS's own `StartPatientInsightsJob`.
+Reads (`backend/server.py`): patient list, `GET /api/fhir/<type>/<id>` (single resource), `GET /api/fhir/patient/<id>/summary?section={diagnoses|vitals|labs}` (powers the Diagnoses/Vital Signs/Recent Labs panels and the Lab results tab), `GET /api/fhir/patient/<id>/resources` (compact Observation/MedicationRequest/Condition/Encounter list used to resolve insights-job evidence), `GET /api/fhir/patient/<id>/explore?type=<ResourceType>` (the header's "View FHIR record in AWS HealthLake" modal, `frontend/js/fhir-explorer.js`: a live Patient read or patient-scoped search over an allowlist in `FHIR_EXPLORER_SEARCH`, returning HealthLake's raw response text plus URL/status/duration/request id — raw text, because `jsonify()` would sort the keys; disabled in demo mode), and the `fhirEndpoint` handed to AWS's own `StartPatientInsightsJob`.
 
 Writes (SigV4 `POST`/`PUT` via `_healthlake_request()`; IAM `healthlake:CreateResource`/`UpdateResource` in `backend_stack.py`; all skipped in demo mode):
 1. `POST /api/streaming/session/start` creates an `Encounter` (`in-progress`) when streaming starts, linking the session to the patient (`window.currentEncounterId`).
